@@ -82,7 +82,7 @@ function saveData() {
 // ذاكرة مؤقتة لحفظ بيانات الرومات والرتب قبل التعديل أو الحذف
 const channelCache = new Map(); // channelId -> snapshot
 const roleCache = new Map();    // roleId -> snapshot
-const pendingWhitelistSessions = new Map(); // interactionUserId -> { guildId, targetUserId }
+const pendingWhitelistSessions = new Map(); // sessionKey -> { guildId, targetUserId }
 
 function snapshotChannel(channel) {
   if (!channel || !channel.guild) return;
@@ -276,7 +276,7 @@ async function fetchExecutor(guild, auditType, targetId = null) {
 }
 
 // ==========================================
-// جاهزية البوت وتسجيل أوامر السلاش
+// جاهزية البوت وتسجيل أوامر السلاش (/)
 // ==========================================
 client.once('ready', async () => {
   console.log(`✅ Logged in as ${client.user.tag}`);
@@ -630,7 +630,7 @@ client.on('guildMemberAdd', async member => {
 });
 
 // ==========================================
-// 6. حماية الروابط + أوامر البادئة (Prefix)
+// 6. حماية الروابط + أوامر البادئة (!)
 // ==========================================
 client.on('messageCreate', async message => {
   if (!message.guild || message.author.bot) return;
@@ -654,7 +654,7 @@ client.on('messageCreate', async message => {
     }
   }
 
-  // أوامر البادئة السريعة للإدارة
+  // أوامر البادئة (!)
   if (!message.content.startsWith(CONFIG.PREFIX)) return;
   if (!(await isAboveSecurity(message.guild, message.author.id))) return;
 
@@ -664,17 +664,17 @@ client.on('messageCreate', async message => {
   if (cmd === 'whitelist' || cmd === 'wl') {
     const row = new ActionRowBuilder().addComponents(
       new UserSelectMenuBuilder()
-        .setCustomId('wl_select_user')
+        .setCustomId(`wl_select_user:${message.author.id}`)
         .setPlaceholder('اختر العضو الذي تريد إعطائه وايت لست')
     );
     await message.reply({ content: 'اختر الشخص أولاً:', components: [row] });
-  } else if (cmd === 'wllist') {
+  } else if (cmd === 'whitelist-list' || cmd === 'wllist') {
     const guildWL = db.whitelist[message.guild.id] || {};
     const entries = Object.entries(guildWL);
     if (!entries.length) return message.reply('لا يوجد أعضاء في الوايت لست حالياً.');
     const lines = entries.map(([uid, cats]) => `• <@${uid}>: \`${cats.join(', ')}\``);
     await message.reply(lines.join('\n'));
-  } else if (cmd === 'wlremove') {
+  } else if (cmd === 'whitelist-remove' || cmd === 'wlremove') {
     const targetId = args[0]?.replace(/[<@!>]/g, '');
     if (!targetId || !db.whitelist[message.guild.id]?.[targetId]) {
       return message.reply('حدد منشن أو آيدي عضو موجود في الوايت لست.');
@@ -692,7 +692,7 @@ client.on('messageCreate', async message => {
 });
 
 // ==========================================
-// 7. واجهة الوايت لست التفاعلية (Slash + Menus)
+// 7. واجهة الوايت لست التفاعلية (سلاش / + بيرفكس !)
 // ==========================================
 client.on('interactionCreate', async interaction => {
   if (interaction.isChatInputCommand()) {
@@ -703,7 +703,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.commandName === 'whitelist') {
       const row = new ActionRowBuilder().addComponents(
         new UserSelectMenuBuilder()
-          .setCustomId('wl_select_user')
+          .setCustomId(`wl_select_user:${interaction.user.id}`)
           .setPlaceholder('اختر العضو الذي تريد إعطائه وايت لست')
       );
       return interaction.reply({ content: 'اختر العضو أولاً:', components: [row], ephemeral: true });
@@ -735,8 +735,9 @@ client.on('interactionCreate', async interaction => {
     }
   }
 
-  if (interaction.isUserSelectMenu() && interaction.customId === 'wl_select_user') {
-    if (!(await isAboveSecurity(interaction.guild, interaction.user.id))) {
+  if (interaction.isUserSelectMenu() && interaction.customId.startsWith('wl_select_user:')) {
+    const ownerId = interaction.customId.split(':')[1];
+    if (interaction.user.id !== ownerId || !(await isAboveSecurity(interaction.guild, interaction.user.id))) {
       return interaction.reply({ content: 'غير مصرح لك.', ephemeral: true });
     }
 
