@@ -1,12 +1,15 @@
 {
-  "name": "discord-bot",
-  "version": "1.0.0",
-  "description": "Bot that sets status to streaming",
+  "name": "discord-security-bot",
+  "version": "1.1.0",
+  "description": "Advanced Discord Security Bot with Slash (/) and Prefix (!) commands, Whitelist, Above Security, and Auto Log",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
-    "discord.js": "^14.14.1"
+    "discord.js": "^14.16.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
