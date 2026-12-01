@@ -1,14 +1,4 @@
-# Dependencies
 node_modules/
-
-# Environment variables (if you use a .env file)
-.env
-
-# Logs
-logs/
-*.log
 npm-debug.log*
-
-# OS files
+yarn-error.log*
 .DS_Store
-Thumbs.db
